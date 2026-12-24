@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1733">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>雪夜里的一封圣诞信</title>
+<style>
+body{display:grid;margin:0;align-content:center;justify-items:center;min-height:100vh;min-height:100dvh;color:#fff2cf;background:radial-gradient(ellipse at center,#1e355a,#0d1733);font-family:'Kaiti SC',serif;text-align:center;line-height:1.8}
+i{font-style:normal;font-size:3em;filter:drop-shadow(0 0 14px #ffbb60)}
+p{max-width:80vw;font-size:1.1rem;letter-spacing:.08em}
+button{font:inherit;color:inherit;border:1px solid #ffebbf;background:none;border-radius:25px;padding:8px 18px}
+</style>
+</head>
+<body>
+<i>✦</i>
+<p role="status">圣诞信正在送达…</p>
+<button onclick="location.reload()" hidden>再试一次</button>
+<script>
+(async()=>{
+ const el=document.querySelector('p');
+ const link=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(link)){
+   el.textContent='请从收到的完整链接打开这封信。';return;
+ }
+ try{
+   const buffer=await fetch('card.bin',{credentials:'omit'});
+   if(!buffer.ok)throw new Error();
+   const data=new Uint8Array(await buffer.arrayBuffer());
+   const bytes=Uint8Array.from(atob(link.replace(/_/g,'/').replace(/-/g,'+')+'='),x=>x.charCodeAt(0));
+   const key=await crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['decrypt']);
+   const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12));
+   const page=new TextDecoder().decode(decoded);
+   document.open();document.write(page);document.close();
+ }catch{
+   el.textContent='信件没能打开，请确认网络正常，并检查链接是否完整。';
+   document.querySelector('button').hidden=false;
+ }
+})();
+</script>
+</body>
+</html>
